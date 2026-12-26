@@ -1,0 +1,42 @@
+groups:
+  - name: vm-hote
+    rules:
+      - alert: CPUEleve
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU > 80% sur la VM"
+          description: "Utilisation CPU de {{ $value }}% depuis plus de 2 minutes."
+
+  - name: jenkins
+    rules:
+      - alert: JenkinsAucunExecuteurLibre
+        expr: jenkins_executor_free_value == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Jenkins n'a plus d'exécuteur disponible"
+          description: "Aucun exécuteur libre depuis 5 minutes : les builds sont en attente."
+
+  - name: spring-boot
+    rules:
+      - alert: SpringErreurs5xx
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) > 0.1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Taux d'erreurs HTTP 5xx élevé sur le backend"
+          description: "{{ $value }} erreurs 5xx par seconde sur les 5 dernières minutes."
+
+      - alert: SpringBootDown
+        expr: up{job="spring-boot"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le backend Spring Boot ne répond plus"
+          description: "Prometheus n'arrive plus à collecter les métriques du backend depuis 1 minute."
