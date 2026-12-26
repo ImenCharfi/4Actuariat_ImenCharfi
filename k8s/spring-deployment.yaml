@@ -1,0 +1,67 @@
+# 1 - ConfigMap : configuration non sensible
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spring-config
+  namespace: devops
+data:
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql-service:3306/springdb
+---
+# 2 - Secret : identifiants de la base (encodés en base64)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: spring-secret
+  namespace: devops
+type: Opaque
+data:
+  SPRING_DATASOURCE_USERNAME: c3ByaW5n
+  SPRING_DATASOURCE_PASSWORD: c3ByaW5nMTIz
+---
+# 3 - Deployment Spring Boot : 2 réplicas
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: devops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: imencharfi/charfiimen-4actuariat-appgestion:1.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: spring-config
+            - secretRef:
+                name: spring-secret
+          readinessProbe:
+            httpGet:
+              path: /entreprise/all
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+# 4 - Service Spring Boot : NodePort 30081
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: devops
+spec:
+  type: NodePort
+  selector:
+    app: backend
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30081
