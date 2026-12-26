@@ -36,7 +36,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: imencharfi/charfiimen-4actuariat-appgestion:1.0
+          image: imencharfi/charfiimen-4actuariat-appgestion:1.1
           ports:
             - containerPort: 8080
           envFrom:
@@ -50,6 +50,7 @@ spec:
               port: 8080
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
 ---
 # 4 - Service Spring Boot : NodePort 30081
 apiVersion: v1
